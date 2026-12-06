@@ -7,6 +7,7 @@ import { api, ApiError, enviarJson } from "../../lib/api";
 import type { Categoria, Produto } from "../../types";
 
 const LIMITE_IMAGEM = 2 * 1024 * 1024;
+const TIPOS_IMAGEM = ["image/png", "image/jpeg", "image/webp"];
 
 const VAZIO = {
   nome: "", descricao: "", ingredientes: "", alergenos: "", peso_gramas: "", preco: "",
@@ -46,6 +47,10 @@ export default function ProdutoForm() {
     setDados({ ...dados, [campo]: e.target.value });
 
   async function enviarImagem(arquivo: File) {
+    if (!TIPOS_IMAGEM.includes(arquivo.type)) {
+      setErros({ ...erros, imagem: "Use uma imagem PNG, JPG ou WEBP." });
+      return;
+    }
     if (arquivo.size > LIMITE_IMAGEM) {
       setErros({ ...erros, imagem: "A foto passa de 2 MB. Reduza o tamanho e tente de novo." });
       return;

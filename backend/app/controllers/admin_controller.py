@@ -18,6 +18,17 @@ bp_uploads = Blueprint("uploads", __name__)
 EXTENSOES_IMAGEM = {"png", "jpg", "jpeg", "webp"}
 
 
+def detectar_formato_imagem(cabecalho: bytes) -> str | None:
+    """Identifica o formato real pelos primeiros bytes (assinatura), ignorando a extensão do nome."""
+    if cabecalho.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "png"
+    if cabecalho.startswith(b"\xff\xd8\xff"):
+        return "jpg"
+    if cabecalho[:4] == b"RIFF" and cabecalho[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
 # ---------------------------------------------------------------- produtos (HU 13)
 def _preencher_produto(produto: Produto, dados: dict) -> None:
     produto.nome = texto(dados, "nome", "o nome do produto", maximo=100)
@@ -102,9 +113,15 @@ def enviar_imagem():
     if extensao not in EXTENSOES_IMAGEM:
         raise APIError("Formato não suportado. Use PNG, JPG ou WEBP.", campo="arquivo")
 
+    cabecalho = arquivo.stream.read(12)
+    arquivo.stream.seek(0)
+    formato = detectar_formato_imagem(cabecalho)
+    if formato is None:
+        raise APIError("O arquivo não é uma imagem PNG, JPG ou WEBP válida.", campo="arquivo")
+
     pasta = Path(current_app.config["UPLOAD_FOLDER"])
     pasta.mkdir(parents=True, exist_ok=True)
-    nome = f"{uuid.uuid4().hex}.{extensao}"
+    nome = f"{uuid.uuid4().hex}.{formato}"
     arquivo.save(pasta / nome)
     return jsonify({"url": url_for("uploads.servir_imagem", nome=nome, _external=True)}), 201
 

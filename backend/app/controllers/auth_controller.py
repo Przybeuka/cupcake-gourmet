@@ -21,6 +21,8 @@ def registrar():
     senha = dados.get("senha") or ""
     confirmacao = dados.get("confirmacao_senha") or ""
 
+    if not Usuario.validar_nome(nome):
+        raise APIError("Informe seu nome usando apenas letras.", campo="nome")
     if not Usuario.validar_email(email):                                      # HU 01 CA#1
         raise APIError("Informe um e-mail válido.", campo="email")
     erro_senha = Usuario.validar_senha(senha)                                  # RN02
@@ -51,8 +53,9 @@ def login():
         raise APIError(MSG_LOGIN_INVALIDO, 401)
 
     if usuario.esta_bloqueado():                                               # RN03
-        raise APIError("Conta bloqueada temporariamente por excesso de tentativas. "
-                       "Tente novamente em alguns minutos.", 423)
+        minutos = usuario.minutos_restantes_bloqueio()
+        raise APIError("Conta bloqueada por excesso de tentativas. "
+                       f"Tente novamente em {minutos} minuto{'s' if minutos != 1 else ''}.", 423)
 
     if not usuario.verificar_senha(senha):
         usuario.registrar_falha_login(current_app.config["LOGIN_MAX_TENTATIVAS"],

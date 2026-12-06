@@ -53,9 +53,12 @@ def test_switch_desativa_sem_apagar(client, auth_admin):  # HU 13 CA#2
     assert "Red Velvet" in [p["nome"] for p in client.get("/api/admin/produtos", headers=auth_admin).get_json()]
 
 
+PNG_MINIMO = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16  # assinatura PNG válida
+
+
 def test_upload_de_imagem(client, auth_admin):  # HU 13 CA#1
     resp = client.post("/api/admin/uploads", headers=auth_admin, content_type="multipart/form-data",
-                       data={"arquivo": (io.BytesIO(b"fake-png"), "foto.png")})
+                       data={"arquivo": (io.BytesIO(PNG_MINIMO), "foto.png")})
     assert resp.status_code == 201
     url = resp.get_json()["url"]
     assert client.get(url.replace("http://localhost", "")).status_code == 200
@@ -72,6 +75,22 @@ def test_upload_formato_invalido(client, auth_admin):
     resp = client.post("/api/admin/uploads", headers=auth_admin, content_type="multipart/form-data",
                        data={"arquivo": (io.BytesIO(b"x"), "virus.exe")})
     assert resp.status_code == 400
+
+
+def test_upload_rejeita_arquivo_renomeado_para_png(client, auth_admin):  # falha relatada nos testes com usuários
+    falso = io.BytesIO(b"<html><script>alert(1)</script></html>")
+    resp = client.post("/api/admin/uploads", headers=auth_admin, content_type="multipart/form-data",
+                       data={"arquivo": (falso, "falso.png")})
+    assert resp.status_code == 400
+    assert resp.get_json()["campo"] == "arquivo"
+
+
+def test_upload_grava_com_a_extensao_do_formato_real(client, auth_admin):
+    jpeg = io.BytesIO(b"\xff\xd8\xff\xe0" + b"\x00" * 16)
+    resp = client.post("/api/admin/uploads", headers=auth_admin, content_type="multipart/form-data",
+                       data={"arquivo": (jpeg, "foto.png")})  # extensão mentirosa, conteúdo JPEG
+    assert resp.status_code == 201
+    assert resp.get_json()["url"].endswith(".jpg")
 
 
 # ---------------- HU 14

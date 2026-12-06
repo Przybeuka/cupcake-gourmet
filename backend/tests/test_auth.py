@@ -27,9 +27,19 @@ def test_email_invalido_e_rejeitado(client):  # CA#1
     assert resp.get_json()["campo"] == "email"
 
 
+def test_nome_com_numeros_e_rejeitado(client):  # falha relatada nos testes com usuários
+    resp = registrar(client, nome="123")
+    assert resp.status_code == 400
+    assert resp.get_json()["campo"] == "nome"
+
+
+def test_nome_com_acentos_e_apostrofo_e_aceito(client):
+    assert registrar(client, nome="Maria D'Ávila-Souza").status_code == 201
+
+
 def test_confirmacao_de_senha_diferente(client):  # CA#2
     resp = client.post("/api/auth/registrar", json={
-        "nome": "X", "email": "x@teste.com", "senha": SENHA, "confirmacao_senha": "Outra123",
+        "nome": "Xavier Teste", "email": "x@teste.com", "senha": SENHA, "confirmacao_senha": "Outra123",
     })
     assert resp.status_code == 400
     assert resp.get_json()["campo"] == "confirmacao_senha"
@@ -70,6 +80,9 @@ def test_bloqueio_apos_5_tentativas(client):  # RN03
         assert client.post("/api/auth/login", json={"email": "cliente@teste.com", "senha": "Errada123"}).status_code == 401
     quinta = client.post("/api/auth/login", json={"email": "cliente@teste.com", "senha": "Errada123"})
     assert quinta.status_code == 423
+    # A mensagem informa por quanto tempo (falha relatada nos testes com usuários)
+    bloqueada = client.post("/api/auth/login", json={"email": "cliente@teste.com", "senha": SENHA})
+    assert "15 minutos" in bloqueada.get_json()["erro"]
     # Mesmo com a senha certa, continua bloqueado
     assert client.post("/api/auth/login", json={"email": "cliente@teste.com", "senha": SENHA}).status_code == 423
 

@@ -4,7 +4,7 @@ import { botao, Campo } from "../components/ui";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { ApiError } from "../lib/api";
-import { emailValido, requisitosSenha, senhaValida } from "../lib/validacao";
+import { emailValido, nomeValido, requisitosSenha, senhaValida } from "../lib/validacao";
 
 /** HU 01: cadastro com validação de e-mail, regras de senha (RN02) e confirmação. */
 export default function Cadastro() {
@@ -26,6 +26,7 @@ export default function Cadastro() {
     e.preventDefault();
     const v: Record<string, string> = {};
     if (!dados.nome.trim()) v.nome = "Informe seu nome completo.";
+    else if (!nomeValido(dados.nome)) v.nome = "Informe seu nome usando apenas letras.";
     if (!emailValido(dados.email)) v.email = "Informe um e-mail válido, como nome@exemplo.com.";
     if (!senhaValida(dados.senha)) v.senha = "A senha ainda não atende aos requisitos abaixo.";
     if (dados.senha !== dados.confirmacao_senha) v.confirmacao_senha = "As senhas não são iguais.";

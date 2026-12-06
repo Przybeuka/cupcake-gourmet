@@ -1,4 +1,5 @@
 import enum
+import math
 import re
 from datetime import timedelta
 
@@ -34,6 +35,13 @@ class Usuario(db.Model):
         return bool(EMAIL_REGEX.match(email or ""))
 
     @staticmethod
+    def validar_nome(nome: str) -> bool:
+        """Nome com no mínimo 2 letras e apenas letras, espaço, apóstrofo, hífen ou ponto (ex.: Maria D'Ávila)."""
+        nome = (nome or "").strip()
+        letras = sum(c.isalpha() for c in nome)
+        return letras >= 2 and all(c.isalpha() or c in " '.-" for c in nome)
+
+    @staticmethod
     def validar_senha(senha: str) -> str | None:
         """RN02: mínimo 8 caracteres, 1 letra maiúscula e 1 número. Retorna a mensagem de erro ou None."""
         if len(senha or "") < 8:
@@ -54,6 +62,12 @@ class Usuario(db.Model):
     # ---------- bloqueio por tentativas (RN03) ----------
     def esta_bloqueado(self) -> bool:
         return self.bloqueado_ate is not None and self.bloqueado_ate > agora()
+
+    def minutos_restantes_bloqueio(self) -> int:
+        """Minutos (arredondados para cima) até o fim do bloqueio; 0 se a conta não estiver bloqueada."""
+        if not self.esta_bloqueado():
+            return 0
+        return max(1, math.ceil((self.bloqueado_ate - agora()).total_seconds() / 60))
 
     def registrar_falha_login(self, max_tentativas: int, minutos_bloqueio: int) -> None:
         self.tentativas_login += 1
